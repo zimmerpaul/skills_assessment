@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Strengths Explorer</title>
+<style>
+  :root{
+    --bg:#f7f8fa; --card:#ffffff; --ink:#1a1d21; --muted:#5b6470;
+    --line:#e4e7ec; --track:#eceef2; --shadow:0 1px 3px rgba(16,24,40,.06),0 8px 24px rgba(16,24,40,.06);
+    --exec:#2563eb; --infl:#d97706; --rel:#db2777; --strat:#059669;
+    --accent:#4f46e5;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0f1115; --card:#171a21; --ink:#e9ecf1; --muted:#9aa4b2;
+      --line:#262b34; --track:#232833; --shadow:0 1px 3px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.35);
+      --exec:#60a5fa; --infl:#fbbf24; --rel:#f472b6; --strat:#34d399;
+      --accent:#818cf8;
+    }
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg); color:var(--ink); line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:760px;margin:0 auto;padding:28px 20px 80px}
+  header.top{text-align:center;margin-bottom:22px}
+  header.top h1{font-size:1.7rem;margin:0 0 6px;letter-spacing:-.02em}
+  header.top p{color:var(--muted);margin:0;font-size:.98rem}
+  .card{
+    background:var(--card);border:1px solid var(--line);border-radius:16px;
+    box-shadow:var(--shadow);padding:26px;
+  }
+  /* intro */
+  .lead{font-size:1.02rem;color:var(--muted);margin:0 0 18px}
+  .domains-legend{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:18px 0 24px}
+  @media(max-width:520px){.domains-legend{grid-template-columns:1fr}}
+  .dom{display:flex;gap:10px;align-items:flex-start;padding:12px;border:1px solid var(--line);border-radius:12px}
+  .dot{width:12px;height:12px;border-radius:50%;margin-top:5px;flex:0 0 auto}
+  .dom b{display:block;font-size:.95rem}
+  .dom span{color:var(--muted);font-size:.85rem}
+  button{
+    font:inherit;cursor:pointer;border:none;border-radius:10px;padding:12px 22px;
+    background:var(--accent);color:#fff;font-weight:600;transition:transform .08s ease,filter .15s ease;
+  }
+  button:hover{filter:brightness(1.06)}
+  button:active{transform:translateY(1px)}
+  button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+  .center{text-align:center}
+  /* quiz */
+  .progress{height:8px;background:var(--track);border-radius:99px;overflow:hidden;margin-bottom:6px}
+  .progress > i{display:block;height:100%;width:0;background:var(--accent);border-radius:99px;transition:width .3s ease}
+  .qcount{font-size:.82rem;color:var(--muted);text-align:right;margin-bottom:22px}
+  .qprompt{font-size:.9rem;color:var(--muted);text-align:center;margin-bottom:20px}
+  .opts{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:26px}
+  .opt{
+    border:1.5px solid var(--line);border-radius:14px;padding:18px 16px;font-size:1rem;
+    background:var(--card);color:var(--ink);text-align:left;font-weight:500;line-height:1.4;
+    display:flex;align-items:center;min-height:96px;transition:border-color .12s,background .12s;
+  }
+  .opt small{display:block;font-size:.72rem;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px}
+  .scale{margin-bottom:8px}
+  .scale-label{display:flex;justify-content:space-between;font-size:.78rem;color:var(--muted);margin-bottom:8px}
+  .segs{display:flex;gap:8px;justify-content:center}
+  .seg{
+    flex:1;max-width:64px;height:44px;border-radius:10px;border:1.5px solid var(--line);
+    background:var(--card);cursor:pointer;display:flex;align-items:center;justify-content:center;
+    transition:all .12s;padding:0;
+  }
+  .seg .ring{width:16px;height:16px;border-radius:50%;border:2px solid var(--muted)}
+  .seg.mid{max-width:48px}
+  .seg[data-side="a"].on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent)}
+  .seg[data-side="b"].on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent)}
+  .seg.on .ring{border-color:var(--accent);background:var(--accent)}
+  .nav{display:flex;justify-content:space-between;margin-top:26px;gap:12px}
+  /* results */
+  .res-head{text-align:center;margin-bottom:8px}
+  .res-head h2{margin:0 0 4px;font-size:1.4rem}
+  .res-head p{color:var(--muted);margin:0}
+  .bar-row{margin:14px 0}
+  .bar-row .lab{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
+  .bar-row .lab b{font-size:.98rem}
+  .bar-row .lab .dm{font-size:.74rem;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+  .bar-row .lab .pct{font-variant-numeric:tabular-nums;color:var(--muted);font-size:.85rem}
+  .track2{height:12px;background:var(--track);border-radius:99px;overflow:hidden}
+  .track2 > i{display:block;height:100%;border-radius:99px;width:0;transition:width .8s cubic-bezier(.2,.8,.2,1)}
+  .theme-desc{color:var(--muted);font-size:.86rem;margin:2px 0 0}
+  .top5{border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin:20px 0}
+  .top5 h3{margin:0 0 12px;font-size:1.05rem}
+  .chip{display:inline-flex;align-items:center;gap:7px;font-weight:600;font-size:.9rem}
+  .rank{width:22px;height:22px;border-radius:50%;background:var(--accent);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:.75rem}
+  .sec-title{font-size:.78rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:28px 0 4px}
+  .dom-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:12px}
+  @media(max-width:520px){.dom-grid{grid-template-columns:1fr}}
+  .dombar{border:1px solid var(--line);border-radius:12px;padding:14px}
+  .dombar .lab{display:flex;justify-content:space-between;margin-bottom:8px;font-size:.9rem;font-weight:600}
+  .hidden{display:none}
+  footer.fine{text-align:center;color:var(--muted);font-size:.76rem;margin-top:26px;line-height:1.5}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1>Strengths Explorer</h1>
+    <p>Discover where your natural talents lie</p>
+  </header>
+
+  <!-- INTRO -->
+  <section id="intro" class="card">
+    <p class="lead">This short assessment is inspired by the strengths-based philosophy: you grow most by investing in what you're naturally good at, not by grinding away at weaknesses. You'll see 24 forced-choice questions. For each, lean toward the statement that feels more like you — go with your gut, there are no wrong answers.</p>
+    <div class="domains-legend" id="legend"></div>
+    <div class="center"><button id="startBtn">Start the assessment</button></div>
+  </section>
+
+  <!-- QUIZ -->
+  <section id="quiz" class="card hidden">
+    <div class="progress"><i id="pbar"></i></div>
+    <div class="qcount" id="qcount"></div>
+    <p class="qprompt">Which statement describes you better?</p>
+    <div class="opts">
+      <div class="opt" id="optA"></div>
+      <div class="opt" id="optB"></div>
+    </div>
+    <div class="scale">
+      <div class="scale-label"><span>More like A</span><span>More like B</span></div>
+      <div class="segs" id="segs"></div>
+    </div>
+    <div class="nav">
+      <button class="ghost" id="backBtn">Back</button>
+      <button id="nextBtn">Next</button>
+    </div>
+  </section>
+
+  <!-- RESULTS -->
+  <section id="results" class="card hidden">
+    <div class="res-head">
+      <h2>Your strengths profile</h2>
+      <p>Ranked by how strongly each theme showed up</p>
+    </div>
+    <div class="top5" id="top5"></div>
+    <div class="sec-title">All 12 themes</div>
+    <div id="themeBars"></div>
+    <div class="sec-title">Domain balance</div>
+    <div class="dom-grid" id="domGrid"></div>
+    <div class="nav" style="justify-content:center;margin-top:28px">
+      <button class="ghost" id="copyBtn">Copy summary</button>
+      <button id="restartBtn">Take it again</button>
+    </div>
+    <footer class="fine">
+      An original, inspired-by tool for self-reflection. It is not the Gallup CliftonStrengths® assessment
+      and shares none of its proprietary questions, theme names, or scoring. For entertainment and reflection only.
+    </footer>
+  </section>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  // ---- Model: 4 domains, 12 original themes ----
+  var DOMAINS = {
+    exec:  {name:"Executing",            color:"var(--exec)",  blurb:"Making things happen and getting them done"},
+    infl:  {name:"Influencing",          color:"var(--infl)",  blurb:"Taking charge, speaking up, moving others to act"},
+    rel:   {name:"Relationship Building",color:"var(--rel)",   blurb:"Connecting people and holding a team together"},
+    strat: {name:"Strategic Thinking",   color:"var(--strat)", blurb:"Absorbing, analyzing, and imagining what's next"}
+  };
+
+  var THEMES = {
+    driver:    {name:"Driver",     dom:"exec",  desc:"You create momentum and push to get things moving when others hesitate."},
+    organizer: {name:"Organizer",  dom:"exec",  desc:"You turn chaos into an orderly plan and keep every moving part on track."},
+    finisher:  {name:"Finisher",   dom:"exec",  desc:"You feel compelled to complete what you start and tie up every loose end."},
+    persuader: {name:"Persuader",  dom:"infl",  desc:"You build a convincing case and enjoy winning people over to an idea."},
+    catalyst:  {name:"Catalyst",   dom:"infl",  desc:"You spark initiatives to life and get stalled things moving again."},
+    presenter: {name:"Presenter",  dom:"infl",  desc:"You command attention and put ideas into words that land with a group."},
+    connector: {name:"Connector",  dom:"rel",   desc:"You build wide networks and instinctively link people who should know each other."},
+    harmonizer:{name:"Harmonizer", dom:"rel",   desc:"You sense tension and work to reduce friction and find common ground."},
+    supporter: {name:"Supporter",  dom:"rel",   desc:"You invest in others' growth and show up when people need backing."},
+    analyzer:  {name:"Analyzer",   dom:"strat", desc:"You question assumptions and dig into the data before drawing conclusions."},
+    visionary: {name:"Visionary",  dom:"strat", desc:"You think several steps ahead and are drawn to imagining what could be."},
+    learner:   {name:"Learner",    dom:"strat", desc:"You're energized by picking up new skills and growing your expertise."}
+  };
+
+  // Statement pool: exactly 4 per theme, each used once.
+  var STATEMENTS = {
+    driver:    ["I push to get things moving when others hesitate.",
+                "I feel energized by taking charge of a challenge.",
+                "I set an ambitious pace and expect to hit it.",
+                "I'd rather act now and adjust than wait for perfect conditions."],
+    organizer: ["I naturally arrange tasks and resources into a clear plan.",
+                "I keep track of the moving parts so nothing slips.",
+                "I turn chaos into an orderly system.",
+                "I like knowing exactly who does what and by when."],
+    finisher:  ["I feel driven to complete what I start.",
+                "A task isn't done until every loose end is tied up.",
+                "I get real satisfaction from checking things off the list.",
+                "I stay with a job until it's fully finished."],
+    persuader: ["I enjoy winning people over to an idea.",
+                "I can build a convincing case for what I believe.",
+                "I like negotiating toward the outcome I want.",
+                "I know how to move a hesitant group to yes."],
+    catalyst:  ["I spark momentum and get initiatives off the ground.",
+                "I love kicking off something brand new.",
+                "I turn ideas into action before they lose steam.",
+                "I'm the one who gets a stalled project moving again."],
+    presenter: ["I'm comfortable speaking in front of a group.",
+                "I can command a room's attention.",
+                "I enjoy putting ideas into words that really land.",
+                "I come alive when I'm leading a meeting or on stage."],
+    connector: ["I easily build a wide network of relationships.",
+                "I love introducing people who should know each other.",
+                "I meet strangers and quickly find common ground.",
+                "I naturally see how everyone in a group is linked."],
+    harmonizer:["I work to reduce friction and find common ground.",
+                "I'd rather resolve a conflict than let it fester.",
+                "I sense tension in a room and try to ease it.",
+                "I look for the compromise that keeps the peace."],
+    supporter: ["I invest my energy in helping others grow and succeed.",
+                "I notice when someone needs encouragement and offer it.",
+                "I feel genuinely rewarded by other people's progress.",
+                "I show up for people when they need backing."],
+    analyzer:  ["I dig into the data before I draw a conclusion.",
+                "I question assumptions until the logic holds up.",
+                "I look for the patterns and root causes.",
+                "I like breaking a hard problem into its parts."],
+    visionary: ["I'm drawn to imagining what could be.",
+                "I think several steps ahead of where we are now.",
+                "I picture the big-picture future and want to build toward it.",
+                "I get excited mapping out where things could go."],
+    learner:   ["I love picking up new skills and knowledge.",
+                "The process of learning something new energizes me.",
+                "I seek out subjects I know nothing about.",
+                "I'm happiest when I'm actively growing my expertise."]
+  };
+
+  // Pairings: 4 rounds x 6 pairs = 24 questions. Each theme appears exactly 4 times.
+  var PAIRS = [
+    ["driver","persuader"],["organizer","connector"],["finisher","analyzer"],
+    ["catalyst","harmonizer"],["presenter","visionary"],["supporter","learner"],
+    ["driver","analyzer"],["organizer","persuader"],["finisher","connector"],
+    ["catalyst","learner"],["presenter","supporter"],["harmonizer","visionary"],
+    ["driver","catalyst"],["organizer","visionary"],["finisher","harmonizer"],
+    ["persuader","connector"],["presenter","learner"],["supporter","analyzer"],
+    ["driver","harmonizer"],["organizer","catalyst"],["finisher","learner"],
+    ["persuader","analyzer"],["presenter","connector"],["supporter","visionary"]
+  ];
+
+  // Build questions, assigning each theme's 4 statements in order of appearance.
+  var used = {};
+  Object.keys(THEMES).forEach(function(k){ used[k]=0; });
+  var QUESTIONS = PAIRS.map(function(p){
+    var a=p[0], b=p[1];
+    var q = { a:{theme:a, text:STATEMENTS[a][used[a]]}, b:{theme:b, text:STATEMENTS[b][used[b]]} };
+    used[a]++; used[b]++;
+    return q;
+  });
+
+  // ---- State ----
+  var answers = new Array(QUESTIONS.length).fill(2); // 0..4, default neutral
+  var touched = new Array(QUESTIONS.length).fill(false);
+  var idx = 0;
+
+  var $ = function(id){ return document.getElementById(id); };
+
+  // ---- Intro legend ----
+  (function(){
+    var html="";
+    Object.keys(DOMAINS).forEach(function(k){
+      var d=DOMAINS[k];
+      html+='<div class="dom"><span class="dot" style="background:'+d.color+'"></span>'+
+            '<div><b>'+d.name+'</b><span>'+d.blurb+'</span></div></div>';
+    });
+    $("legend").innerHTML=html;
+  })();
+
+  // ---- Segment control (5-point) ----
+  var SEG_META = [
+    {side:"a", cls:""},   // strongly A -> A+2
+    {side:"a", cls:""},   // lean A     -> A+1
+    {side:"m", cls:"mid"},// neutral    -> +0.5 each
+    {side:"b", cls:""},   // lean B     -> B+1
+    {side:"b", cls:""}    // strongly B -> B+2
+  ];
+  (function(){
+    var html="";
+    for(var i=0;i<5;i++){
+      var m=SEG_META[i];
+      var side = m.side==="m" ? "a" : m.side; // dataset only used for styling on-state
+      html+='<button class="seg '+m.cls+'" data-i="'+i+'" data-side="'+(m.side==="m"?"m":m.side)+'"><span class="ring"></span></button>';
+    }
+    $("segs").innerHTML=html;
+    Array.prototype.forEach.call($("segs").children, function(btn){
+      btn.addEventListener("click", function(){
+        answers[idx] = parseInt(btn.dataset.i,10);
+        touched[idx] = true;
+        paintSegs();
+      });
+    });
+  })();
+
+  function paintSegs(){
+    Array.prototype.forEach.call($("segs").children, function(btn){
+      var i=parseInt(btn.dataset.i,10);
+      btn.classList.toggle("on", touched[idx] && i===answers[idx]);
+    });
+  }
+
+  // ---- Render a question ----
+  function renderQ(){
+    var q=QUESTIONS[idx];
+    $("optA").innerHTML='<div><small>Option A</small>'+q.a.text+'</div>';
+    $("optB").innerHTML='<div><small>Option B</small>'+q.b.text+'</div>';
+    $("qcount").textContent="Question "+(idx+1)+" of "+QUESTIONS.length;
+    $("pbar").style.width=((idx)/QUESTIONS.length*100)+"%";
+    paintSegs();
+    $("backBtn").style.visibility = idx===0 ? "hidden":"visible";
+    $("nextBtn").textContent = idx===QUESTIONS.length-1 ? "See results" : "Next";
+  }
+
+  // ---- Scoring ----
+  function computeScores(){
+    var t={}; Object.keys(THEMES).forEach(function(k){ t[k]=0; });
+    var MAP=[[2,0],[1,0],[0.5,0.5],[0,1],[0,2]]; // [toA,toB] by answer value
+    QUESTIONS.forEach(function(q,i){
+      var v=answers[i], m=MAP[v];
+      t[q.a.theme]+=m[0];
+      t[q.b.theme]+=m[1];
+    });
+    // Each theme appears 4 times, max 2 pts each => max 8. Normalize to %.
+    var out=Object.keys(t).map(function(k){
+      return {key:k, raw:t[k], pct:Math.round(t[k]/8*100), theme:THEMES[k]};
+    });
+    out.sort(function(a,b){ return b.raw-a.raw; });
+    return out;
+  }
+
+  function renderResults(){
+    var scores=computeScores();
+
+    // Top 5
+    var t5=scores.slice(0,5).map(function(s,i){
+      var c=DOMAINS[s.theme.dom].color;
+      return '<div style="margin:8px 0"><span class="chip"><span class="rank" style="background:'+c+'">'+(i+1)+'</span>'+
+             s.theme.name+'</span><div class="theme-desc" style="margin-left:29px">'+s.theme.desc+'</div></div>';
+    }).join("");
+    $("top5").innerHTML='<h3>Your top 5 themes</h3>'+t5;
+
+    // All themes
+    $("themeBars").innerHTML=scores.map(function(s){
+      var c=DOMAINS[s.theme.dom].color, dn=DOMAINS[s.theme.dom].name;
+      return '<div class="bar-row"><div class="lab"><b>'+s.theme.name+
+             ' <span class="dm">'+dn+'</span></b><span class="pct">'+s.pct+'%</span></div>'+
+             '<div class="track2"><i style="width:'+s.pct+'%;background:'+c+'"></i></div></div>';
+    }).join("");
+
+    // Domain balance
+    var dsum={}; Object.keys(DOMAINS).forEach(function(k){ dsum[k]=0; });
+    scores.forEach(function(s){ dsum[s.theme.dom]+=s.raw; });
+    var dmax=24; // 3 themes * max 8
+    $("domGrid").innerHTML=Object.keys(DOMAINS).map(function(k){
+      var d=DOMAINS[k], pct=Math.round(dsum[k]/dmax*100);
+      return '<div class="dombar"><div class="lab"><span>'+d.name+'</span><span>'+pct+'%</span></div>'+
+             '<div class="track2"><i style="width:'+pct+'%;background:'+d.color+'"></i></div></div>';
+    }).join("");
+
+    // Copy summary
+    $("copyBtn").onclick=function(){
+      var lines=["My Strengths Explorer results","","Top 5 themes:"];
+      scores.slice(0,5).forEach(function(s,i){ lines.push((i+1)+". "+s.theme.name+" ("+s.pct+"%) — "+DOMAINS[s.theme.dom].name); });
+      lines.push("","All themes: "+scores.map(function(s){return s.theme.name+" "+s.pct+"%";}).join(", "));
+      var txt=lines.join("\n");
+      if(navigator.clipboard&&navigator.clipboard.writeText){
+        navigator.clipboard.writeText(txt).then(function(){
+          $("copyBtn").textContent="Copied!"; setTimeout(function(){$("copyBtn").textContent="Copy summary";},1600);
+        });
+      }
+    };
+
+    $("pbar").style.width="100%";
+    show("results");
+  }
+
+  function show(which){
+    ["intro","quiz","results"].forEach(function(id){
+      $(id).classList.toggle("hidden", id!==which);
+    });
+    window.scrollTo({top:0,behavior:"smooth"});
+  }
+
+  // ---- Wiring ----
+  $("startBtn").onclick=function(){ idx=0; renderQ(); show("quiz"); };
+  $("backBtn").onclick=function(){ if(idx>0){ idx--; renderQ(); } };
+  $("nextBtn").onclick=function(){
+    if(idx<QUESTIONS.length-1){ idx++; renderQ(); }
+    else{ renderResults(); }
+  };
+  $("restartBtn").onclick=function(){
+    answers=new Array(QUESTIONS.length).fill(2);
+    touched=new Array(QUESTIONS.length).fill(false);
+    idx=0; renderQ(); show("intro");
+  };
+})();
+</script>
+</body>
+</html>
